@@ -163,7 +163,7 @@ def weather(lat, lon, start, end):
              "humidity":round(sum(x["humidity"])/len(x["humidity"]),1) if x["humidity"] else None}
             for m,x in months.items()]
 
-def geocode(city):
+def geocode(city): #retrieves coordinates using the city and country returned by Gemini.
     r = requests.get(
         "https://geocoding-api.open-meteo.com/v1/search",
         params={"name": city, "count": 5, "language": "en"},
@@ -174,10 +174,11 @@ def geocode(city):
     results = r.json().get("results", [])
 
     if not results:
-        raise ValueError("City not found.")
+        raise ValueError(f"City not found: {city}.")
 
     place = results[0]
 
+    #--- log ---
     log(f"GEOCODING RESULT: {place}")
 
     return place["latitude"], place["longitude"]
@@ -210,6 +211,7 @@ def process_with_gemini(site):
     - application_deadline
     - queries
 
+    The city field should return the university's city and country.
     The queries field must contain:
     - campus_tours: 2 YouTube search queries
     - exchange_student_interviews: 2 YouTube search queries
@@ -254,14 +256,32 @@ def index():
             ai = process_with_gemini(site)
             lat, lon = request.form.get("lat","").strip(), request.form.get("lon","").strip()
             climate = weather(lat, lon, request.form["start"], request.form["end"]) if lat and lon else []
-            universities.append({
-                "name": request.form.get("name","").strip() or site["title"],
-                "summary": ai.get("summary","Not found"), "application": ai.get("application","Not found"),
-                "links": site["links"], "videos": videos(ai.get("queries", {}), site["title"]),
-                "climate": climate, "queries": ai.get("queries", []),
-                "academic": float(request.form.get("academic",0)),
-                "cost": float(request.form.get("cost",0)), "city": float(request.form.get("city",0))
-            })
+            city = ai.get("city", "Not found")
+            if not city or city == "Not found":
+                city = request.form.get("city_name", "").strip()
+            if not city:
+                raise ValueError("Gemini could not identify the city. Please enter it.")
+            lat, lon = geocode(city)
+            fields = [
+                "city", "exchange_period", "eligibility",
+                "language", "credits", "duration",
+                "courses", "required_documents",
+                "application_deadline"
+            ]
+            record = {
+                "name": request.form.get("name", "").strip() or site["title"],
+                "summary": ai.get("summary", "Not found"),
+                "application": ai.get("application", "Not found"),
+                "links": site["links"],
+                "videos": videos(ai.get("queries", {}), site["title"]),
+                "climate": weather(
+                    lat, lon,
+                    request.form["start"],
+                    request.form["end"]
+                ),
+                **{k: ai.get(k, "Not found") for k in fields} # back up for fall-back "not found" values for missing fields
+            }
+            universities.append(record)
             session["universities"] = universities[-10:]
             flash("University added.")
         except (ValueError, requests.RequestException, KeyError, json.JSONDecodeError) as e:
