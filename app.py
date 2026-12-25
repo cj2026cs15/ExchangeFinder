@@ -1,6 +1,8 @@
-import os, re, json
+#--- setup ---
+
+import os, re, json, logging
 from datetime import date
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
 from flask import Flask, render_template, request, redirect, url_for, flash, session
@@ -12,6 +14,17 @@ app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "change-this-local-secret")
 TIMEOUT = 15
 
+# logging for debugging
+logging.basicConfig(
+    level=logging.INFO,
+    format="\n%(asctime)s | %(message)s",
+    datefmt="%H:%M:%S"
+)
+
+log = logging.info
+
+
+#--- data retrieval ---
 def scrape(url):
     p = urlparse(url)
     if p.scheme not in ("http", "https") or not p.netloc:
@@ -23,51 +36,108 @@ def scrape(url):
     for tag in soup(["script", "style", "nav", "footer", "header"]):
         tag.decompose()
     content = "\n".join(x.get_text(" ", strip=True) for x in soup.find_all(["h1","h2","h3","p","li"]))
-    links = [{"text": a.get_text(" ", strip=True), "url": a.get("href")}
-             for a in soup.find_all("a", href=True) if a.get_text(strip=True)][:12]
+    links = []
+    seen = set()
+
+    domain = urlparse(url).hostname.replace("www.", "")
+
+    for a in soup.find_all("a", href=True):
+        href = urljoin(r.url, a["href"])
+        parsed = urlparse(href)
+
+        if parsed.scheme not in ("http", "https"):
+            continue
+
+        host = (parsed.hostname or "").replace("www.", "")
+
+        if host != domain and not host.endswith("." + domain):
+            continue
+
+        href = parsed._replace(fragment="").geturl()
+
+        if href not in seen:
+            seen.add(href)
+            links.append({
+                "text": a.get_text(" ", strip=True),
+                "url": href
+            })
+    #--- log ---
+    log("=" * 60)
+    log("1. WEBSITE SCRAPING")
+    log(f"URL: {url}")
+    log(f"TITLE: {title}")
+    log(f"EXTRACTED TEXT:\n{content}")
+    log(f"EXTRACTED LINKS:\n{json.dumps(links, indent=2)}")
+    log("=" * 60)
+    
     return {"title": title, "content": content[:14000], "links": links}
 
-def process_with_gemini(site):
-    key = os.getenv("GEMINI_API_KEY")
+def videos(queries, university):
+    key = os.getenv("YOUTUBE_API_KEY")
+    if not key or key == "YOUR_YOUTUBE_API_KEY_HERE":
+        return {}
 
-    if not key or key == "YOUR_GEMINI_API_KEY_HERE":
-        return {
-            "summary": site["content"][:1800],
-            "application": "Gemini API key not configured.",
-            "queries": []
-        }
+    categories = {
+        "Campus Tours": "campus_tours",
+        "Exchange Student Interviews": "exchange_student_interviews",
+        "University Introductions": "university_introduction"
+    }
 
-    prompt = (
-        "Extract exchange information. Return JSON with "
-        "summary, application, and queries (array of 3 searches). "
-        "Mark missing information as Not found.\n\n"
-        + site["content"]
+    results = {}
+
+    brand = next(
+        (w for w in university.split()
+         if w.lower() not in {"university", "of", "the", "technology"}),
+        university
     )
 
-    with genai.Client(api_key=key) as client:
-        response = client.models.generate_content(
-            model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-            contents=prompt,
-            config={"response_mime_type": "application/json"}
-        )
+    for label, category in categories.items():
+        results[label] = []
+        seen = set()
 
-    return json.loads(response.text)
+        for q in queries.get(category, [])[:2]:
+            query = f'"{university}" {q}'
 
-def videos(queries):
-    key = os.getenv("YOUTUBE_API_KEY") or "YOUR_YOUTUBE_API_KEY_HERE"
-    if key == "YOUR_YOUTUBE_API_KEY_HERE":
-        return []
-    found, seen = [], set()
-    for q in queries[:3]:
-        data = requests.get("https://www.googleapis.com/youtube/v3/search", params={
-            "part":"snippet", "type":"video", "maxResults":3, "q":q, "key":key
-        }, timeout=TIMEOUT).json()
-        for item in data.get("items", []):
-            vid = item["id"]["videoId"]
-            if vid not in seen:
-                seen.add(vid)
-                found.append({"title":item["snippet"]["title"], "url":"https://www.youtube.com/watch?v="+vid})
-    return found
+            log(f"YOUTUBE QUERY ({label}): {query}")
+
+            data = requests.get(
+                "https://www.googleapis.com/youtube/v3/search",
+                params={
+                    "part": "snippet",
+                    "type": "video",
+                    "maxResults": 10,
+                    "order": "relevance",
+                    "relevanceLanguage": "en",
+                    "q": query,
+                    "key": key
+                },
+                timeout=TIMEOUT
+            ).json()
+
+            log(f"YOUTUBE RESPONSE ({label}):\n"
+                f"{json.dumps(data, indent=2)}")
+
+            for item in data.get("items", []):
+                video = item["id"]["videoId"]
+                snippet = item["snippet"]
+
+                text = (
+                    snippet["title"] + " " +
+                    snippet["description"] + " " +
+                    snippet["channelTitle"]
+                ).lower()
+
+                if brand.lower() not in text or video in seen:
+                    continue
+
+                seen.add(video)
+
+                results[label].append({
+                    "title": snippet["title"],
+                    "url": f"https://www.youtube.com/watch?v={video}"
+                })
+
+    return results
 
 def weather(lat, lon, start, end):
     fields = "temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,rain_sum,precipitation_hours,weather_code,relative_humidity_2m_mean"
@@ -93,6 +163,88 @@ def weather(lat, lon, start, end):
              "humidity":round(sum(x["humidity"])/len(x["humidity"]),1) if x["humidity"] else None}
             for m,x in months.items()]
 
+def geocode(city):
+    r = requests.get(
+        "https://geocoding-api.open-meteo.com/v1/search",
+        params={"name": city, "count": 5, "language": "en"},
+        timeout=TIMEOUT
+    )
+    r.raise_for_status()
+
+    results = r.json().get("results", [])
+
+    if not results:
+        raise ValueError("City not found.")
+
+    place = results[0]
+
+    log(f"GEOCODING RESULT: {place}")
+
+    return place["latitude"], place["longitude"]
+
+#--- AI processing ---
+def process_with_gemini(site):
+    key = os.getenv("GEMINI_API_KEY")
+
+    if not key or key == "YOUR_GEMINI_API_KEY_HERE":
+        return {
+            "summary": site["content"][:1800],
+            "application": "Gemini API key not configured.",
+            "queries": []
+        }
+
+    prompt = f"""
+    Analyze this university exchange-program webpage.
+
+    Return valid JSON with these keys:
+    - summary
+    - application
+    - city
+    - exchange_period
+    - eligibility
+    - language
+    - credits
+    - duration
+    - courses
+    - required_documents
+    - application_deadline
+    - queries
+
+    The queries field must contain:
+    - campus_tours: 2 YouTube search queries
+    - exchange_student_interviews: 2 YouTube search queries
+    - university_introduction: 2 YouTube search queries
+
+    Every query must specifically target this university:
+    {site['title']}
+
+    Do not generate generic study-abroad searches.
+    Do not invent information.
+    Mark missing information as Not found.
+
+    WEBPAGE:
+    {site['content']}
+    """
+
+    #--- log ---
+    log("2. GEMINI API REQUEST")
+    log(f"MODEL: {os.getenv('GEMINI_MODEL')}")
+    log(f"PROMPT:\n{prompt}")
+
+    #--- send the request ---
+    with genai.Client(api_key=key) as client:
+        response = client.models.generate_content(
+            model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            contents=prompt,
+            config={"response_mime_type": "application/json"}
+        )
+
+    #--- log response ---
+    log(f"GEMINI OUTPUT:\n{response.text}")
+    
+    return json.loads(response.text)
+
+#--- web application ---
 @app.route("/", methods=["GET", "POST"])
 def index():
     universities = session.get("universities", [])
@@ -105,7 +257,7 @@ def index():
             universities.append({
                 "name": request.form.get("name","").strip() or site["title"],
                 "summary": ai.get("summary","Not found"), "application": ai.get("application","Not found"),
-                "links": site["links"], "videos": videos(ai.get("queries", [])),
+                "links": site["links"], "videos": videos(ai.get("queries", {}), site["title"]),
                 "climate": climate, "queries": ai.get("queries", []),
                 "academic": float(request.form.get("academic",0)),
                 "cost": float(request.form.get("cost",0)), "city": float(request.form.get("city",0))
@@ -128,5 +280,6 @@ def clear():
     session.pop("universities", None)
     return redirect(url_for("index"))
 
+#--- run ---
 if __name__ == "__main__":
     app.run(debug=True)
