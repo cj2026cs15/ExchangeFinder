@@ -18,7 +18,8 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-**Keys:** Copy `.env.example` to `.env`; add your Gemini and YouTube API keys and a random Flask secret. Keep `.env` private. `python-dotenv` loads it automatically.
+**Keys:**
+Copy `.env.example` to `.env`; add your Gemini and YouTube API keys and a random Flask secret. Keep `.env` private. `python-dotenv` loads it automatically.
 
 **Execute (all systems, with the environment activated):**
 ```bash

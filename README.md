@@ -38,7 +38,7 @@ pip install -r requirements.txt
 3. Copy `.env.example` to `.env` in the project root.
 4. Replace `YOUR_GEMINI_API_KEY_HERE`, `YOUR_YOUTUBE_API_KEY_HERE`, and `YOUR_RANDOM_SECRET_HERE` with your own values. Keep the values private. Do not commit or share `.env`.
 5. `python-dotenv` and `load_dotenv()` load these values automatically. Gemini and YouTube features are skipped/fallback if their key is still a placeholder. Weather needs no key.
-
+6. **Weather API:** ExchangeFinder uses Open-Meteo Geocoding and Historical Weather APIs. Neither requires an API key, so no additional credentials or installations are needed.
 ## Run
 With the virtual environment activated:
 
