@@ -235,65 +235,36 @@
       </p>
       {% endif %}
         {% endfor %}
-      {% if u.climate %}
-      <b>
-        Monthly historical climate
-      </b>
-      <table>
+        <h3>Climate in {{u.city}}</h3>
+
+        {% if u.climate %}
+        <div style="overflow-x:auto">
+        <table>
         <tr>
-          <th>
-            Month
-          </th>
-          <th>
-            High °C
-          </th>
-          <th>
-            Low °C
-          </th>
-          <th>
-            Mean °C
-          </th>
-          <th>
-            Rain mm
-          </th>
-          <th>
-            Rain hours
-          </th>
-          <th>
-            Humidity %
-          </th>
+            <th>Month</th>
+            <th>Avg. High (°C)</th>
+            <th>Avg. Low (°C)</th>
+            <th>Avg. Temp. (°C)</th>
+            <th>Rainfall (mm)</th>
+            <th>Humidity (%)</th>
         </tr>
+
         {% for m in u.climate %}
         <tr>
-          <td>
-            {{m.month}}
-          </td>
-          <td>
-            {{m.high}}
-          </td>
-          <td>
-            {{m.low}}
-          </td>
-          <td>
-            {{m.mean}}
-          </td>
-          <td>
-            {{m.rain}}
-          </td>
-          <td>
-            {{m.rain_hours}}
-          </td>
-          <td>
-            {{m.humidity}}
-          </td>
+            <td>{{m.month}}</td>
+            <td>{{m.high if m.high is not none else "N/A"}}</td>
+            <td>{{m.low if m.low is not none else "N/A"}}</td>
+            <td>{{m.mean if m.mean is not none else "N/A"}}</td>
+            <td>{{m.rain if m.rain is not none else "N/A"}}</td>
+            <td>{{m.humidity if m.humidity is not none else "N/A"}}</td>
         </tr>
         {% endfor %}
-      </table>
-      {% else %}
-      <p class="muted">
-        Climate needs destination coordinates.
-      </p>
-      {% endif %}
+        </table>
+        </div>
+
+        {% else %}
+        <p>Weather information unavailable.</p>
+        {% endif %}
     </section>
     {% endfor %}
     <form method="post" action="/clear">
