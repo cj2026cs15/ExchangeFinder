@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExchangeFinder</title><style>
+body{font:16px system-ui;max-width:1050px;margin:35px auto;padding:0 18px;background:#f5f7fb;color:#172033}
+.muted{color:#667085}.card{background:white;padding:20px;border-radius:14px;margin:18px 0;box-shadow:0 2px 12px #15213b0c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:14px;margin:8px 0 4px}input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #ccd2dd;border-radius:8px}
+button{padding:11px 17px;background:#2458c6;color:white;border:0;border-radius:8px;cursor:pointer;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid #e5e7eb}.flash{background:#fff2cc;padding:10px;border-radius:8px}a{color:#2458c6}
+</style></head><body><h1>ExchangeFinder</h1><p class="muted">Explore exchange programs, videos, climate and personalized rankings.</p>
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="flash">{{m}}</p>{% endfor %}{% endwith %}
+<section class="card"><h2>Add a university</h2><form method="post"><div class="grid">
+<div><label>University name (optional)</label><input name="name"></div><div><label>Official exchange-program URL</label><input name="url" type="url" required placeholder="https://..."></div>
+<div><label>Latitude (optional)</label><input name="lat" type="number" step="any"></div><div><label>Longitude (optional)</label><input name="lon" type="number" step="any"></div>
+<div><label>Weather start date</label><input name="start" type="date" value="2024-01-01" required></div><div><label>Weather end date</label><input name="end" type="date" value="2024-12-31" required></div></div>
+<p><b>Ratings (0–10)</b></p><div class="grid"><div><label>Academic compatibility</label><input name="academic" type="number" min="0" max="10" step=".1" value="5"></div>
+<div><label>Living-cost suitability</label><input name="cost" type="number" min="0" max="10" step=".1" value="5"></div><div><label>City appeal</label><input name="city" type="number" min="0" max="10" step=".1" value="5"></div></div><button>Add and analyze</button></form></section>
+{% if universities %}<section class="card"><h2>Personalized ranking</h2><form method="get" class="grid">
+{% for key,label in [('w_academic','Academic weight'),('w_cost','Living-cost weight'),('w_city','City weight')] %}<div><label>{{label}}</label><input name="{{key}}" type="number" min="0" value="{{request.args.get(key,1)}}"></div>{% endfor %}<div><button>Recalculate</button></div></form>
+<table><tr><th>Rank</th><th>University</th><th>Score</th></tr>{% for u in universities %}<tr><td>{{loop.index}}</td><td>{{u.name}}</td><td>{{u.score}}/100</td></tr>{% endfor %}</table></section>
+{% for u in universities %}<section class="card"><h2>{{u.name}}</h2><p><b>Summary</b><br>{{u.summary}}</p><p><b>Application information</b><br>{{u.application}}</p>
+{% if u.links %}<b>Page links</b><ul>{% for l in u.links %}<li><a href="{{l.url}}" target="_blank" rel="noopener">{{l.text or l.url}}</a></li>{% endfor %}</ul>{% endif %}
+{% if u.queries %}<p><b>Suggested searches:</b> {{u.queries|join("; ")}}</p>{% endif %}
+{% if u.videos %}<b>YouTube videos</b><ul>{% for v in u.videos %}<li><a href="{{v.url}}" target="_blank" rel="noopener">{{v.title}}</a></li>{% endfor %}</ul>{% else %}<p class="muted">YouTube requires YOUTUBE_API_KEY.</p>{% endif %}
+{% if u.climate %}<b>Monthly historical climate</b><table><tr><th>Month</th><th>High °C</th><th>Low °C</th><th>Mean °C</th><th>Rain mm</th><th>Rain hours</th><th>Humidity %</th></tr>{% for m in u.climate %}<tr><td>{{m.month}}</td><td>{{m.high}}</td><td>{{m.low}}</td><td>{{m.mean}}</td><td>{{m.rain}}</td><td>{{m.rain_hours}}</td><td>{{m.humidity}}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Climate needs destination coordinates.</p>{% endif %}
+<p class="muted">Ratings: academic {{u.academic}}, cost {{u.cost}}, city {{u.city}} · {{u.score}}/100</p></section>{% endfor %}
+<form method="post" action="/clear"><button>Clear comparison</button></form>{% else %}<section class="card">No universities added yet.</section>{% endif %}</body></html>
