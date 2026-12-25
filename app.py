@@ -28,19 +28,29 @@ def scrape(url):
     return {"title": title, "content": content[:14000], "links": links}
 
 def process_with_gemini(site):
-    key = os.getenv("GEMINI_API_KEY") or "YOUR_GEMINI_API_KEY_HERE"
-    if key == "YOUR_GEMINI_API_KEY_HERE":
-        return {"summary": site["content"][:1800] or "No readable page text found.",
-                "application": "Add GEMINI_API_KEY to .env to enable AI extraction.",
-                "queries": [site["title"] + " exchange student experience"]}
-    prompt = ("Extract exchange-program information from this webpage text. Return valid JSON with "
-              'keys "summary", "application", and "queries" (array of 3 YouTube search phrases). '
-              "Mark missing facts as Not found; do not invent details.\n\n" + site["content"])
-    response = genai.Client(api_key=key).models.generate_content(
-        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
-        contents=prompt,
-        config={"response_mime_type": "application/json"}
+    key = os.getenv("GEMINI_API_KEY")
+
+    if not key or key == "YOUR_GEMINI_API_KEY_HERE":
+        return {
+            "summary": site["content"][:1800],
+            "application": "Gemini API key not configured.",
+            "queries": []
+        }
+
+    prompt = (
+        "Extract exchange information. Return JSON with "
+        "summary, application, and queries (array of 3 searches). "
+        "Mark missing information as Not found.\n\n"
+        + site["content"]
     )
+
+    with genai.Client(api_key=key) as client:
+        response = client.models.generate_content(
+            model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            contents=prompt,
+            config={"response_mime_type": "application/json"}
+        )
+
     return json.loads(response.text)
 
 def videos(queries):
