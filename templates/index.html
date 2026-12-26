@@ -3,9 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>
-      ExchangeFinder
-    </title>
+    <title>ExchangeFinder</title>
+    <script>
+      // A fresh tab has no sessionStorage: start a clean visit. Reloads and
+      // form submissions keep it, so they never lose the current results.
+      try {
+        if (!sessionStorage.getItem("ef")) {
+          sessionStorage.setItem("ef", "1");
+          navigator.sendBeacon("/bye");
+          location.reload();
+        }
+      } catch (e) {}
+    </script>
     <style>
       body {
         font: 16px system-ui;
@@ -80,202 +89,181 @@
       a {
         color: #2458c6
       }
+
+      details {
+        margin: 8px 0
+      }
+
+      summary {
+        cursor: pointer;
+        color: #2458c6;
+        font-weight: 600
+      }
     </style>
   </head>
   <body>
-    <h1>
-      ExchangeFinder
-    </h1>
+    <h1>ExchangeFinder</h1>
     <p class="muted">
       Explore exchange programs, videos, and city weather information.
     </p>
-    {% with messages=get_flashed_messages() %}{% for m in messages %}
-    <p class="flash">
-      {{m}}
-    </p>
-    {% endfor %}{% endwith %}
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<p class="flash">{{ m }}</p>{% endfor %}
+    {% endwith %}
     <section class="card">
-      <h2>
-        Add a university
-      </h2>
+      <h2>Add a university</h2>
       <form method="post">
         <div class="grid">
           <div>
-            <label>
-              University name (optional)
-            </label>
+            <label>University name (optional)</label>
             <input name="name">
           </div>
           <div>
-            <label>
-              Official exchange-program URL
-            </label>
+            <label>Official exchange-program URL</label>
             <input name="url" type="url" required placeholder="https://...">
           </div>
           <div>
-            <label>
-              Latitude (optional)
-            </label>
-            <input name="lat" type="number" step="any">
+            <label>City (optional fallback)</label>
+            <input name="city" placeholder="used if auto-detection fails">
           </div>
           <div>
-            <label>
-              Longitude (optional)
-            </label>
-            <input name="lon" type="number" step="any">
-          </div>
-          <div>
-            <label>
-              Weather start date
-            </label>
+            <label>Weather start date</label>
             <input name="start" type="date" value="2024-01-01" required>
           </div>
           <div>
-            <label>
-              Weather end date
-            </label>
+            <label>Weather end date</label>
             <input name="end" type="date" value="2024-12-31" required>
           </div>
         </div>
-        <p>
-          <b>
-            Ratings (0–10)
-          </b>
-        </p>
-        <button>
-          Add and analyze
-        </button>
+        <button>Add and analyze</button>
       </form>
     </section>
-    {% if universities %}
+    {% if universities|length > 1 %}
     <section class="card">
-    <h2>Exchange Program Comparison</h2>
-    <div style="overflow-x:auto">
-    <table>
-    <tr>
-        <th>Information</th>
-        {% for u in universities %}
+      <h2>Exchange Program Comparison</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <tr>
+            <th>Information</th>
+            {% for u in universities %}
             <th>{{u.name}}</th>
-        {% endfor %}
-    </tr>
-    {% for field, label in [
-        ('city', 'Location'),
-        ('exchange_period', 'Exchange Period'),
-        ('eligibility', 'Eligibility'),
-        ('language', 'Language Requirements'),
-        ('credits', 'Credit Requirements'),
-        ('duration', 'Program Duration'),
-        ('courses', 'Available Courses'),
-        ('required_documents', 'Required Documents'),
-        ('application_deadline', 'Application Deadline')
-    ] %}
-    <tr>
-        <th>{{label}}</th>
-        {% for u in universities %}
+            {% endfor %}
+          </tr>
+          {% for field, label in [
+          ('city', 'Location'),
+          ('exchange_period', 'Exchange Period'),
+          ('eligibility', 'Eligibility'),
+          ('language', 'Language Requirements'),
+          ('credits', 'Credit Requirements'),
+          ('duration', 'Program Duration'),
+          ('courses', 'Available Courses'),
+          ('required_documents', 'Required Documents'),
+          ('application_deadline', 'Application Deadline')
+          ] %}
+          <tr>
+            <th>{{label}}</th>
+            {% for u in universities %}
             <td>{{u[field]}}</td>
-        {% endfor %}
-    </tr>
-    {% endfor %}
-    </table>
-    </div>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
     </section>
+    {% elif universities|length == 1 %}
+    <p class="muted">Add one more university to build a comparison table.</p>
+    {% else %}
+    <section class="card">
+      Search for exchange programs above to see their details here.
+      Add at least two universities to build a comparison table.
+    </section>
+    {% endif %}
     {% for u in universities %}
     <section class="card">
-      <h2>
-        {{u.name}}
-      </h2>
+      <h2>{{u.name}}</h2>
       <p>
-        <b>
-          Summary
-        </b>
+        <b>Summary</b>
         <br>
         {{u.summary}}
       </p>
       <p>
-        <b>
-          Application information
-        </b>
+        <b>Application information</b>
         <br>
         {{u.application}}
       </p>
       {% if u.links %}
-      <b>
-        Page links
-      </b>
+      <b>Page links</b>
       <ul>
         {% for l in u.links %}
         <li>
-          <a href="{{l.url}}" target="_blank" rel="noopener">
-            {{l.text or l.url}}
-          </a>
+          <a href="{{l.url}}" target="_blank" rel="noopener">{{l.text or l.url}}</a>
         </li>
         {% endfor %}
       </ul>
       {% endif %}
-      <h3>
-        YouTube Videos
-      </h3>
-      {% for category, videos in u.videos.items() %}
-      <h4>
-        {{category}}
-      </h4>
-      {% if videos %}
+      <h3>YouTube Videos</h3>
+      {% if u.videos %}
+      {% for category, vids in u.videos.items() %}
+      <h4>{{category}}</h4>
+      {% if vids %}
       <ul>
-        {% for v in videos %}
+        {% for v in vids %}
         <li>
-          <a href="{{v.url}}" target="_blank">
-            {{v.title}}
-          </a>
+          <a href="{{v.url}}" target="_blank" rel="noopener">{{v.title}}</a>
         </li>
         {% endfor %}
       </ul>
       {% else %}
-      <p>
-        No relevant videos found.
-      </p>
+      <p class="muted">No relevant videos found.</p>
       {% endif %}
-        {% endfor %}
-        <h3>Climate in {{u.city}}</h3>
-
-        {% if u.climate %}
+      {% endfor %}
+      {% else %}
+      <p class="muted">No relevant videos found.</p>
+      {% endif %}
+      <h3>Climate in {{u.city}}</h3>
+      {% if u.climate_notes %}
+      {% for k, note in u.climate_notes.items() %}
+      <p>
+        <b>{{k|capitalize}}:</b> {{note}}
+      </p>
+      {% endfor %}
+      {% endif %}
+      {% if u.climate %}
+      <details>
+        <summary>Show monthly raw data</summary>
         <div style="overflow-x:auto">
-        <table>
-        <tr>
-            <th>Month</th>
-            <th>Avg. High (°C)</th>
-            <th>Avg. Low (°C)</th>
-            <th>Avg. Temp. (°C)</th>
-            <th>Rainfall (mm)</th>
-            <th>Humidity (%)</th>
-        </tr>
-
-        {% for m in u.climate %}
-        <tr>
-            <td>{{m.month}}</td>
-            <td>{{m.high if m.high is not none else "N/A"}}</td>
-            <td>{{m.low if m.low is not none else "N/A"}}</td>
-            <td>{{m.mean if m.mean is not none else "N/A"}}</td>
-            <td>{{m.rain if m.rain is not none else "N/A"}}</td>
-            <td>{{m.humidity if m.humidity is not none else "N/A"}}</td>
-        </tr>
-        {% endfor %}
-        </table>
+          <table>
+            <tr>
+              <th>Month</th>
+              <th>Avg. High (°C)</th>
+              <th>Avg. Low (°C)</th>
+              <th>Avg. Temp. (°C)</th>
+              <th>Rainfall (mm)</th>
+              <th>Humidity (%)</th>
+              <th>Sunshine (h/day)</th>
+            </tr>
+            {% for m in u.climate %}
+            <tr>
+              <td>{{m.month}}</td>
+              <td>{{m.high if m.high is not none else "N/A"}}</td>
+              <td>{{m.low if m.low is not none else "N/A"}}</td>
+              <td>{{m.mean if m.mean is not none else "N/A"}}</td>
+              <td>{{m.rain if m.rain is not none else "N/A"}}</td>
+              <td>{{m.humidity if m.humidity is not none else "N/A"}}</td>
+              <td>{{m.sun if m.sun is not none else "N/A"}}</td>
+            </tr>
+            {% endfor %}
+          </table>
         </div>
-
-        {% else %}
-        <p>Weather information unavailable.</p>
-        {% endif %}
+      </details>
+      {% elif not u.climate_notes %}
+      <p class="muted">Weather information unavailable.</p>
+      {% endif %}
     </section>
     {% endfor %}
+    {% if universities %}
     <form method="post" action="/clear">
-      <button>
-        Clear comparison
-      </button>
+      <button>Clear comparison</button>
     </form>
-    {% else %}
-    <section class="card">
-      No universities added yet.
-    </section>
     {% endif %}
   </body>
 </html>
