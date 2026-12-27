@@ -10,10 +10,12 @@ This document tells you how to successfully run the code, from start to finish.
 go to https://www.python.org/downloads/windows/.
 You should install it with the "Windows installer (64-bit)".
 The version recommended is 3.11 or 3.12.
+
 2. For MacOS users, 
 go to https://www.python.org/downloads/macos/.
 You should install it with the "macOS installer".
 The version recommended is 3.11 or 3.12.
+
 3. For Linux users,
 
     Linux usually comes with Python 3 pre-installed, so you only need to make sure you have the latest version and the tools needed to install packages.
@@ -63,6 +65,14 @@ The version recommended is 3.11 or 3.12.
         
             python3.12 -m venv .venv
             source .venv/bin/activate
+
+    *note
+    a possible error you may run into is "No suitable Python runtime found"
+    after entering the first command. this is probably because your python
+    version isn't 3.12. instead, replace "3.12" with your own python's 
+    version (which you can check by entering the command "python --version" or 
+    "python3 --version")
+    
 3. Install packages
 
     Windows:
@@ -177,5 +187,16 @@ You should see messages like this in your terminal:
 This means the project ran successfully!
 
 Finally, open http://127.0.0.1:5000 to go to the webpage.
+
+** Use: **
+
+Enter an official exchange-program webpage URL and click **Add and analyze**.
+ExchangeFinder detects the university's official name automatically (the
+optional fields let you override the name, or supply a city if auto-detection
+fails). With one university you see its details; add a second one and a
+comparison table appears. The climate section summarizes the local weather
+(humidity, temperature, sunlight, rainfall) with clothing advice, and the raw
+monthly table is behind the *Show monthly raw data* toggle. Closing the page or
+clicking **Clear comparison** starts fresh on the next visit.
 
 Once you've finished, stop the project with "Ctrl" + "C" at the Terminal.

@@ -1,55 +1,185 @@
-# ExchangeFinder
-
-## Environment
-Use **Python 3.11 or 3.12 (64-bit)**. The project works on Windows, macOS and Linux.
-
-## Install
-Download Python from https://www.python.org/downloads/ and ensure Python is on PATH.
-
-```bash
-# Windows (PowerShell)
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-
-# macOS / Linux
-python3.12 -m venv .venv
-source .venv/bin/activate
-
-# All systems, after activating the environment
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## API keys
-1. Create a Gemini key in [Google AI Studio](https://aistudio.google.com/apikey) (Free Tier is available subject to Google's quotas).
-2. Create a YouTube Data API key in [Google Cloud Console](https://console.cloud.google.com/), enable YouTube Data API v3.
-    important reminder:
-    don't click on anything related to "free trials" --> might eventually cost money
-    we only use "free tiers" of APIs --> don't cost a dime
-    steps:
-    1. You need a Google Account to access the Google Cloud console, request an API key, and register your application.
-    2. Create a project in the Google Cloud console and obtain authorization credentials so that your application can submit API requests.
-    3. After creating your project, make sure the YouTube Data API is one of the services that your application is registered to use:
-        a. Go to the Cloud console and select the project that you just registered.
-        b. Visit the Enabled APIs page. Make sure that the YouTube Data API is on the list of enabled APIs. If it isn't, then open the API Library and enable the API.
-        1) search for "YouTube Data API v3" in the search box and select the first search result
-        2) click "enable" button
-        3) click on "create credential" button
-3. Copy `.env.example` to `.env` in the project root.
-4. Replace `YOUR_GEMINI_API_KEY_HERE`, `YOUR_YOUTUBE_API_KEY_HERE`, and `YOUR_RANDOM_SECRET_HERE` with your own values. Keep the values private. Do not commit or share `.env`.
-5. `python-dotenv` and `load_dotenv()` load these values automatically. Gemini and YouTube features are skipped/fallback if their key is still a placeholder. Weather needs no key.
-6. **Weather API:** ExchangeFinder uses Open-Meteo Geocoding and Historical Weather APIs. Neither requires an API key, so no additional credentials or installations are needed.
-
 ## Run
-With the virtual environment activated:
 
-```bash
-python app.py
-```
+This document tells you how to successfully run the code, from start to finish.
 
-Open http://127.0.0.1:5000 in your browser. Stop with Ctrl+C.
+**Environment:** 
 
-## Use
+    Install 64-bit Python 3.11 or 3.12 from the python official page.
+
+1. For Windows users, 
+go to https://www.python.org/downloads/windows/.
+You should install it with the "Windows installer (64-bit)".
+The version recommended is 3.11 or 3.12.
+2. For MacOS users, 
+go to https://www.python.org/downloads/macos/.
+You should install it with the "macOS installer".
+The version recommended is 3.11 or 3.12.
+3. For Linux users,
+
+    Linux usually comes with Python 3 pre-installed, so you only need to make sure you have the latest version and the tools needed to install packages.
+    3.1 Open your Terminal.
+    3.2 Update or install python
+        Ubuntu, Debian, or Linux Mint:
+            run the command:
+            sudo apt update && sudo apt install -y python3 python3-pip python3-venv
+        Fedora:
+            run the command:
+            sudo dnf install -y python3 python3-pip
+        Arch Linux:
+            run the command:
+            sudo pacman -S python python-pip
+    3.3 check the version
+        run the command:
+        python3 --version
+        you should see a version number (like Python 3.12.x)
+    The project supports Windows, macOS and Linux.
+    If you've already installed it, great!
+
+**Install**
+
+    Install the python packages needed to run the project. You can do this from
+    your terminal.
+
+1. Open your Terminal
+    Windows:
+        1. Go to your system search box (the search icon at your taskbar)
+        2. Search for "Windows PowerShell" and open the first search result.
+    MacOS:
+        A couple of ways:
+            Spotlight Search (Recommended): Press "Command (⌘)" + "Space", type "Terminal", and press "Return".
+            Finder: Open Finder, go to Applications > Utilities, and double-click Terminal.
+            Launchpad: Click the Launchpad icon in your Dock, type Terminal in the search bar at the top, and click the icon.
+    Linux:
+        "Ctrl + Alt + T" works for most systems.
+2. Create a virtual environment
+    Windows:
+        Run the command:
+
+            py -3.12 -m venv .venv
+            .venv\Scripts\Activate.ps1
+    
+    MacOS/Linux:
+        Run the command:
+        
+            python3.12 -m venv .venv
+            source .venv/bin/activate
+3. Install packages
+
+    Windows:
+        Run the command:
+
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    MacOS/Linux:
+        Run the command:
+
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+**Keys:**
+
+    Next, acquire the API keys (basically, you need passwords to use the API services because it is in such high demand) and copy them onto the .env file.
+
+    Let's make the .env file first.
+
+        There is already an example of the .env file in your downloaded folder. It should be titled '.env.example'. 
+
+1. Make a copy of that file in the same folder depth as the .env.example file.
+    1.1 
+        In your File Explorer, open this project folder. You should see all the files, such as "app.py", "README.md", and ".env.example".
+    1.2 
+        Right click the ".env.example" file and select "Make a copy" (or select "copy" and then paste it into the folder by typing "Ctrl" + "v")
+2. Rename the file as ".env".
+    This file will be where you configure your API keys. It is the "environment" you will run the project in, that is unique to you.
+
+**
+    Next, let's acquire those keys!
+        
+        The project uses four APIs (Gemini AI, Youtube Data API, and Open-Meteo Geocoding and Historical Weather APIs ) and Flask to build the website. 
+        Only Gemini and Youtube require API keys, and you can generate a Flask Secret Key by yourself, so we only need 2 API keys in total.
+
+        Important Reminder:
+            when acquiring API keys:
+            don't click on anything related to "free trials" --> might eventually cost money
+            we only use "free tiers" of APIs --> don't cost a dime
+
+1. Gemini key
+    Create a Gemini key in [Google AI Studio](https://aistudio.google.com/apikey) (Free Tier is available subject to Google's quotas).
+    1.1 
+        Go to Google Gemini's API website https://aistudio.google.com/apikey 
+    1.2 
+        Skip through the welcome if it shows you a welcoming page.
+    1.3 
+        It shows you a "Before you start building" page. Select the mandatory "I acknowledge that I am at least 18 years old..." option and proceed.
+    1.4 
+        You should see a page titled "API Keys", and a table displaying what API keys you have created. There should be a default one it has already created for you. 
+    1.5 
+        You can either use the default one or create a new one. To create a new one, click on the "Create API Key" button on the top right corner. After you've created one, you should come back to this page.
+    1.6 
+        Copy the API key by clicking the "copy" symbol in the table entry of your Key. (If you hover above the buttons they will tell you what they are)
+    1.7 
+        Open the ".env" file using a code editor, such as VSCode. You should see 5 lines of code, like:
+        
+        # Copy this file to .env and replace placeholders with your own keys.
+        GEMINI_API_KEY=YOUR_GEMINI_API_KEY_HERE
+        YOUTUBE_API_KEY=YOUR_YOUTUBE_API_KEY_HERE
+        GEMINI_MODEL=gemini-3.5-flash-lite
+        FLASK_SECRET_KEY=YOUR_RANDOM_SECRET_HERE
+
+    8. replace YOUR_GEMINI_API_KEY_HERE with your API key.
+2. Youtube Data API key
+    Create a YouTube Data API key in [Google Cloud Console](https://console.cloud.google.com/), enable YouTube Data API v3.
+    1.1
+        Go to https://console.cloud.google.com/.
+    1.2
+        If it shows you a welcoming page, agree to its terms and services.
+    1.3 
+        You should see a page titled "Google Cloud" on the top left corner, and a search box in the top middle.
+    1.4
+        Search for "YouTube Data API v3" in the search box and select the first result. You should see a page titled "YouTube Data API v3" and a dark blue button below it called "Enable".
+    1.5
+        Click on the "Enable" button and it should bring you to the "APIs & Services" page for "YouTube Data API v3". There should be a button on the top right called "Create Credentials".
+    1.6
+        Click on "Create credentials". It should go on to the "create credential" page. Select "Public data" for what kind of data you will be accessing, then proceed.
+    1.7 
+        It should show you your API key. Copy and paste this onto the ".env" file the same way shown in the Gemini API key tutorial.
+3. Flask Secret Key
+    
+    *Still working on this part. Right now, just paste this key into the ".env" file:
+
+        e1eb183eb098b3d3d8d34e246f0b4db159eebff4b2379c94c54d352ab4144a4b
+    
+
+
+If you've followed instructions 1-3, you should have replaced `YOUR_GEMINI_API_KEY_HERE`, `YOUR_YOUTUBE_API_KEY_HERE`, and `YOUR_RANDOM_SECRET_HERE` with your own values.
+
+**Execute (all systems, with the environment activated):**
+
+Run the command:
+    
+    python app.py
+
+You should see messages like this in your terminal:
+
+    * Serving Flask app 'app'
+    * Debug mode: on
+
+    12:47:04 | WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+    * Running on http://127.0.0.1:5000
+
+    12:47:04 | Press CTRL+C to quit
+
+    12:47:04 |  * Restarting with stat
+
+    12:47:05 |  * Debugger is active!
+
+This means the project ran successfully!
+
+Finally, open http://127.0.0.1:5000 to go to the webpage.
+
+** Use: **
+
 Enter an official exchange-program webpage URL and click **Add and analyze**.
 ExchangeFinder detects the university's official name automatically (the
 optional fields let you override the name, or supply a city if auto-detection
@@ -59,27 +189,4 @@ comparison table appears. The climate section summarizes the local weather
 monthly table is behind the *Show monthly raw data* toggle. Closing the page or
 clicking **Clear comparison** starts fresh on the next visit.
 
-## Build
-Flask serves the interface. Requests and BeautifulSoup scrape page text and
-links. Google's `google-genai` SDK uses Gemini to summarize the exchange
-details, extract the official university name, and interpret the local climate;
-transient API errors are retried automatically. YouTube Data API finds videos;
-Open-Meteo returns historical weather. Results are kept in a server-side store
-during one visit, so nothing lingers after the page is closed.
-
-## Update (2026-12-26)
-- Removed leftover rating/ranking UI and dead latitude/longitude inputs.
-- Each visit starts with a clean page; closing the tab and reopening the site no
-  longer shows the previous search (server-side storage + fresh-tab reset,
-  results expire after 1 hour of inactivity).
-- The comparison table only appears with two or more universities; with one,
-  only that result is shown, with a hint to add another.
-- Gemini calls now retry with backoff, so transient 503 errors no longer break
-  a search; weather, videos and climate interpretation fail gracefully.
-- University names are extracted by Gemini (official name, not the page title),
-  which also fixes the YouTube search queries.
-- Climate: raw monthly data is collapsed behind a toggle, a sunshine column was
-  added, and a second Gemini query interprets humidity, temperature, sunlight,
-  rainfall and gives clothing recommendations.
-- Code condensed: shorter logging, removed dead code and duplicate template
-  branches.
+Once you've finished, stop the project with "Ctrl" + "C" at the Terminal.
