@@ -1,4 +1,4 @@
-## Run
+## Part 6: Run
 
 This document tells you how to successfully run the code, from start to finish.
 
@@ -10,10 +10,12 @@ This document tells you how to successfully run the code, from start to finish.
 go to https://www.python.org/downloads/windows/.
 You should install it with the "Windows installer (64-bit)".
 The version recommended is 3.11 or 3.12.
+
 2. For MacOS users, 
 go to https://www.python.org/downloads/macos/.
 You should install it with the "macOS installer".
 The version recommended is 3.11 or 3.12.
+
 3. For Linux users,
 
     Linux usually comes with Python 3 pre-installed, so you only need to make sure you have the latest version and the tools needed to install packages.
@@ -35,7 +37,7 @@ The version recommended is 3.11 or 3.12.
     The project supports Windows, macOS and Linux.
     If you've already installed it, great!
 
-**Install**
+**Install Environemnts**
 
     Install the python packages needed to run the project. You can do this from
     your terminal.
@@ -63,6 +65,14 @@ The version recommended is 3.11 or 3.12.
         
             python3.12 -m venv .venv
             source .venv/bin/activate
+
+    *note
+    a possible error you may run into is "No suitable Python runtime found"
+    after entering the first command. this is probably because your python
+    version isn't 3.12. instead, replace "3.12" with your own python's 
+    version (which you can check by entering the command "python --version" or 
+    "python3 --version")
+
 3. Install packages
 
     Windows:
@@ -77,7 +87,7 @@ The version recommended is 3.11 or 3.12.
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-**Keys:**
+**How to acquire keys: Part 1**
 
     Next, acquire the API keys (basically, you need passwords to use the API services because it is in such high demand) and copy them onto the .env file.
 
@@ -93,7 +103,7 @@ The version recommended is 3.11 or 3.12.
 2. Rename the file as ".env".
     This file will be where you configure your API keys. It is the "environment" you will run the project in, that is unique to you.
 
-**
+**How to acquire keys: Part 2** 
     Next, let's acquire those keys!
         
         The project uses four APIs (Gemini AI, Youtube Data API, and Open-Meteo Geocoding and Historical Weather APIs ) and Flask to build the website. 
@@ -146,15 +156,13 @@ The version recommended is 3.11 or 3.12.
         It should show you your API key. Copy and paste this onto the ".env" file the same way shown in the Gemini API key tutorial.
 3. Flask Secret Key
     
-    *Still working on this part. Right now, just paste this key into the ".env" file:
+    Updated: nothing needed to do in this section!
 
-        e1eb183eb098b3d3d8d34e246f0b4db159eebff4b2379c94c54d352ab4144a4b
-    
-
+    Explanation: The Flask SECRET_KEY locks and protects user data, like keeping someone logged in securely. It only needs to be high-entropy and unpredictable to sign session cookies securely.Because nobody ever has to type or memorize this key, it’s much safer to let the computer generate a completely random, unguessable string of numbers and letters rather than asking you to make one up. So, I added a part in the app.py file so the secret key is generated on its own, and you have nothing to do in this section!
 
 If you've followed instructions 1-3, you should have replaced `YOUR_GEMINI_API_KEY_HERE`, `YOUR_YOUTUBE_API_KEY_HERE`, and `YOUR_RANDOM_SECRET_HERE` with your own values.
 
-**Execute (all systems, with the environment activated):**
+**Execution:**
 
 Run the command:
     
@@ -178,7 +186,7 @@ This means the project ran successfully!
 
 Finally, open http://127.0.0.1:5000 to go to the webpage.
 
-** Use: **
+**Use:**
 
 Enter an official exchange-program webpage URL and click **Add and analyze**.
 ExchangeFinder detects the university's official name automatically (the
