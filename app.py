@@ -10,7 +10,7 @@ from google import genai
 
 load_dotenv()
 app = Flask(__name__)
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "change-this-local-secret")
+app.secret_key = secrets.token_hex(32)
 TIMEOUT = 15
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 

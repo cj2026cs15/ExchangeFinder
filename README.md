@@ -189,12 +189,18 @@ Finally, open http://127.0.0.1:5000 to go to the webpage.
 **Use:**
 
 Enter an official exchange-program webpage URL and click **Add and analyze**.
-ExchangeFinder detects the university's official name automatically (the
+
+  Example: 
+  1. https://www.chalmers.se/en/education/study-at-chalmers/exchange-studies/ 
+  2. https://www.global.tum.de/en/global/exchange-programs-at-tum/ 
+
+ExchangeFinder then detects the university's official name automatically (the
 optional fields let you override the name, or supply a city if auto-detection
-fails). With one university you see its details; add a second one and a
+fails). 
+With one university you see its details; add a second one and a
 comparison table appears. The climate section summarizes the local weather
 (humidity, temperature, sunlight, rainfall) with clothing advice, and the raw
-monthly table is behind the *Show monthly raw data* toggle. Closing the page or
-clicking **Clear comparison** starts fresh on the next visit.
+monthly table is behind the *Show monthly raw data* toggle. 
+Closing the page or clicking **Clear comparison** starts fresh on the next visit.
 
 Once you've finished, stop the project with "Ctrl" + "C" at the Terminal.
